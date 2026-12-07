@@ -2,7 +2,7 @@
 
 ![El Pasaporte logo: a passport with a key on its cover](https://raw.githubusercontent.com/elpasaporte/.github/main/brand/logo.svg)
 
-pasaporte-ios gives Safari and every iPhone app the passwords and passkeys of a [gopass](https://github.com/gopasspw/gopass) password store, through an AutoFill credential provider extension. It is one of the [elpasaporte](https://github.com/elpasaporte) tools, which bring one gopass store to every device: [pasaporte-mac](https://github.com/elpasaporte/pasaporte-mac) is the Mac app it shares its core with, and [passwords-droid](https://github.com/elpasaporte/passwords-droid) the Android client.
+pasaporte-ios gives Safari and every iPhone app the passwords and passkeys of a [gopass](https://github.com/gopasspw/gopass) password store, through an AutoFill credential provider extension. It is one of the [elpasaporte](https://github.com/elpasaporte) tools, which bring one gopass store to every device: [pasaporte-mac](https://github.com/elpasaporte/pasaporte-mac) is the Mac app it shares its core with, and [pasaporte-android](https://github.com/elpasaporte/pasaporte-android) the Android client.
 
 **Status: the app has never been built or run.** What is built and tested on a Mac with only the command line tools: the Swift package `PasaporteMobile` (the vault, the recipients, the identity list and the interfaces below, 28 tests) and the Go bridge (OpenPGP and git, with tests that also check against a real `gpg`). The app (`App/`), the AutoFill extension (`Extension/`) and `project.yml` are written but need Xcode; only `Shared/`, the Swift side of the bridge, is type-checked without it. The app also cannot build for iOS until pasaporte-mac's `PasaporteCore` compiles for iOS (see "Open work").
 

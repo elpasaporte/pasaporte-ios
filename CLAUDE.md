@@ -9,7 +9,7 @@ pasaporte-ios: an iPhone AutoFill credential provider for a gopass store. The RE
 - **A write counts only once it is pushed.** `MobileVault.write` pulls, encrypts, publishes, and puts the file back on any failure; `Publish` in the bridge undoes the commit. Never keep a local commit the remote lacks: go-git cannot rebase, so the clone would diverge.
 - **Never encrypt for fewer recipients than `.gpg-id` names.** `Recipients.publicKeys` throws `missingKeys`; do not add a fallback.
 - **Report UV only when the OpenPGP key came out of the Keychain in the same ceremony**: that read is the biometric check.
-- **Passkeys stay gopass 1.17.6's format**, through `PasskeyLines` and `WebAuthn` from the core. Commit wording is `Save secret: <name>`, as in pasaporte-mac and passwords-droid.
+- **Passkeys stay gopass 1.17.6's format**, through `PasskeyLines` and `WebAuthn` from the core. Commit wording is `Save secret: <name>`, as in pasaporte-mac and pasaporte-android.
 - **The bridge's API keeps to what gomobile binds** (strings, byte slices, errors, struct pointers). A constructor named `New<Type>` with no arguments becomes an Objective-C `init` that current SDKs reject; that is why `EmptyRecipients` has its name. Errors cross as text: `Rejected` and `Diverged` start their messages.
 - **No test touches a real store or key.** Swift tests use `FakeCrypto`, `FakeSync` and `InMemoryKeyStorage`; Go tests make throwaway keys and repositories. `.gitignore` refuses `*.gpg`, `*.asc` and `.gpg-id`.
 
