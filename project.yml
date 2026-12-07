@@ -1,0 +1,68 @@
+# The Xcode project for the iPhone app and its AutoFill extension.
+# `xcodegen` writes Pasaporte.xcodeproj from this file; the project is not kept
+# in git. Build Bridge.xcframework first (`just bridge`), and set
+# PASAPORTE_TEAM_ID to your Apple team ID before running xcodegen: the
+# keychain access group is built from it, and the AutoFill entitlement needs a
+# paid Apple Developer Program team.
+name: Pasaporte
+options:
+  bundleIdPrefix: io.github.elpasaporte
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+    DEVELOPMENT_TEAM: "${PASAPORTE_TEAM_ID}"
+    CODE_SIGN_STYLE: Automatic
+    TARGETED_DEVICE_FAMILY: "1"
+    # Go's net package resolves names with libresolv.
+    OTHER_LDFLAGS: ["$(inherited)", "-lresolv"]
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+packages:
+  # The shared core, from pasaporte-mac's repository.
+  PasaporteCore:
+    url: https://github.com/elpasaporte/pasaporte-mac
+    branch: main
+  # This repository's own package: the vault, the recipients, the identity list.
+  PasaporteMobile:
+    path: .
+targets:
+  Pasaporte:
+    type: application
+    platform: iOS
+    sources: [App, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.elpasaporte.pasaporte
+        INFOPLIST_FILE: App/Info.plist
+        CODE_SIGN_ENTITLEMENTS: App/Pasaporte.entitlements
+    dependencies:
+      - package: PasaporteCore
+        product: PasaporteCore
+      - package: PasaporteMobile
+        product: PasaporteMobile
+      # gomobile's frameworks are static: linked, never embedded.
+      - framework: build/Bridge.xcframework
+        embed: false
+      - target: PasaporteAutoFill
+        embed: true
+  PasaporteAutoFill:
+    type: app-extension
+    platform: iOS
+    sources: [Extension, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.elpasaporte.pasaporte.autofill
+        INFOPLIST_FILE: Extension/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Extension/PasaporteAutoFill.entitlements
+    dependencies:
+      - package: PasaporteCore
+        product: PasaporteCore
+      - package: PasaporteMobile
+        product: PasaporteMobile
+      - framework: build/Bridge.xcframework
+        embed: false

@@ -1,0 +1,42 @@
+---
+version: "2"
+linters:
+  default: all
+  disable:
+    # Deprecated names: with `default: all` the old linter runs beside its
+    # replacement and reports everything twice.
+    - exhaustruct
+    - gomodguard
+    - wsl
+    # Keep the rest short. Each entry needs a one-line "why".
+    - depguard # needs a curated allowlist; turn it on when one exists
+    - testpackage # the tests reach the remote's auth and the commit helper
+    - gomodguard_v2 # same reason as depguard
+    - varnamelen # short receiver and loop names are idiomatic Go
+    - wsl_v5 # whitespace rules produce more churn than signal
+  settings:
+    exhaustruct_v5:
+      # go-git's options default every field they leave out.
+      optional-patterns:
+        - ^github\.com/go-git/go-git/v5\..+Options$
+    revive:
+      rules:
+        - name: exported
+          arguments: ["checkPrivateReceivers", "disableStutteringCheck"]
+        - name: package-comments
+        - name: var-naming
+    wrapcheck:
+      ignore-sigs:
+        - .Errorf(
+        - errors.New(
+        - errors.Unwrap(
+        - errors.Join(
+  exclusions:
+    rules:
+      # A test builds its structs field by field.
+      - path: _test\.go
+        linters:
+          - exhaustruct_v5
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

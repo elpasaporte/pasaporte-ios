@@ -1,0 +1,19 @@
+# SwiftPM
+.build/
+.swiftpm/
+Package.resolved
+
+# Xcode: the project is generated from project.yml
+*.xcodeproj/
+DerivedData/
+xcuserdata/
+
+# Bridge.xcframework, gomobile and gobind, the bound headers
+build/
+
+.DS_Store
+
+# Never a real store: no encrypted entry and no key in this repository.
+*.gpg
+*.asc
+.gpg-id
