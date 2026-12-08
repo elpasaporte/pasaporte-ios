@@ -148,9 +148,16 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
             }.value
             // The passkey is in the store already: a list that is not updated
             // only waits for the app's next refresh, so neither failure stops
-            // the site from getting it.
-            try? IdentityList.add(result.identity, to: Pasaporte.group().identities)
-            try? await IdentityStore.add(result.identity)
+            // the site from getting it. The store's lock orders both writes
+            // after any refresh that read the clone before the push.
+            let identity = result.identity
+            try? await Task.detached {
+                let group = try Pasaporte.group()
+                try await StoreLock(url: group.lock).withAsyncLock {
+                    try? IdentityList.add(identity, to: group.identities)
+                    try? await IdentityStore.add(identity)
+                }
+            }.value
             extensionContext.completeRegistrationRequest(
                 using: ASPasskeyRegistrationCredential(
                     relyingParty: request.rpId, clientDataHash: clientDataHash, credentialID: result.credentialID,

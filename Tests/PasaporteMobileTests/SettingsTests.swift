@@ -27,11 +27,16 @@ struct SettingsTests {
         #expect(!KeySlot.ssh.needsBiometry)
     }
 
-    @Test func theLockRunsItsBodyAndCanBeTakenAgain() throws {
+    @Test func theLockRunsItsBodyAndCanBeTakenAgain() async throws {
         let url = FileManager.default.temporaryDirectory.appending(path: "lock-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: url) }
         let lock = StoreLock(url: url)
         #expect(try lock.withLock { 1 } == 1)
         #expect(try lock.withLock { 2 } == 2)
+        let three = try await lock.withAsyncLock {
+            await Task.yield()
+            return 3
+        }
+        #expect(three == 3)
     }
 }

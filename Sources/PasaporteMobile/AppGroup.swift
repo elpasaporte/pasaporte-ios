@@ -28,7 +28,8 @@ public struct AppGroup: Sendable {
     public var settings: URL { container.appending(path: "settings.json") }
     /// The fingerprints of the recipients the phone may encrypt for (`RecipientTrust`).
     public var trustedRecipients: URL { container.appending(path: "trusted-recipients.json") }
-    /// Held while the clone is read for a write or changed (`StoreLock`).
+    /// Held while the clone is read for a write or changed, and while the
+    /// identity list is rebuilt or added to (`StoreLock`).
     public var lock: URL { container.appending(path: "store.lock") }
 }
 

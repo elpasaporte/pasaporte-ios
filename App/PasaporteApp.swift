@@ -239,14 +239,20 @@ final class SetupModel: ObservableObject {
     }
 
     /// Decrypts the passkey entries (Face ID or Touch ID first), keeps the
-    /// list in the app group and hands it to the system.
+    /// list in the app group and hands it to the system. The lock spans the
+    /// read of the clone and both writes, so that a passkey the extension
+    /// adds meanwhile lands after this list, not under it.
     func refresh() async {
         await run { () throws -> String in
             let group = try Pasaporte.group()
             let vault = try Pasaporte.vault()
-            let list = vault.identities(key: try Pasaporte.key(reason: "list your passkeys for AutoFill"))
-            try list.save(to: group.identities)
-            try await IdentityStore.replace(with: list)
+            let key = try Pasaporte.key(reason: "list your passkeys for AutoFill")
+            let list = try await StoreLock(url: group.lock).withAsyncLock {
+                let list = vault.identities(key: key)
+                try list.save(to: group.identities)
+                try await IdentityStore.replace(with: list)
+                return list
+            }
             return "\(list.passwords.count) passwords and \(list.passkeys.count) passkeys are offered."
                 + (list.errors.isEmpty ? "" : "\nNot read:\n" + list.errors.joined(separator: "\n"))
         }

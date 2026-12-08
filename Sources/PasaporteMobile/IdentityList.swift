@@ -46,7 +46,9 @@ public struct IdentityList: Codable, Sendable, Equatable {
     }
 
     /// Adds [passkey] to the list in [url], so that the extension offers it
-    /// before the app refreshes the whole list.
+    /// before the app refreshes the whole list. Hold the store's lock, as a
+    /// refresh does, or a refresh that read the clone before the passkey was
+    /// pushed overwrites it.
     public static func add(_ passkey: IdentityList.Passkey, to url: URL) throws {
         var list = try load(from: url)
         list.add(passkey)
