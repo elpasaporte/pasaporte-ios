@@ -41,10 +41,12 @@ enum Pasaporte {
             settings: settings, sshKey: try storage.load(.ssh, reason: ""), knownHosts: group.knownHosts)
     }
 
+    /// The vault over the clone. Its git side is built on the first write, so
+    /// filling a password needs neither the SSH key nor a remote.
     static func vault() throws -> MobileVault {
         let group = try group()
         return MobileVault(
-            store: PasswordStore(root: group.store), crypto: GoCrypto(), sync: try sync(),
+            store: PasswordStore(root: group.store), crypto: GoCrypto(), sync: LazySync { try sync() },
             lock: StoreLock(url: group.lock))
     }
 
