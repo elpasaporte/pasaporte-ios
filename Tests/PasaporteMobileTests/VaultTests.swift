@@ -130,6 +130,11 @@ struct VaultTests {
         try store.recipients(["alice", "bob"])
         let result = try store.vault.register(registration(), key: TempStore.alice)
         #expect(result.record == "passkeys/example.com/alice")
+        #expect(
+            result.identity
+                == IdentityList.Passkey(
+                    rpId: "example.com", userName: "alice", credentialID: result.credentialID,
+                    userHandle: Data("alice".utf8), record: result.record))
         let raw = try String(contentsOf: store.root.appending(path: "passkeys/example.com/alice.gpg"), encoding: .utf8)
         #expect(raw.hasPrefix("fake-pgp\nalice,bob\n"))
         let lines = PasskeyLines.read(try store.text("passkeys/example.com/alice") ?? "").lines

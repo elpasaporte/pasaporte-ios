@@ -4,7 +4,7 @@
 
 pasaporte-ios gives Safari and every iPhone app the passwords and passkeys of a [gopass](https://github.com/gopasspw/gopass) password store, through an AutoFill credential provider extension. It is one of the [elpasaporte](https://github.com/elpasaporte) tools, which bring one gopass store to every device: [pasaporte-mac](https://github.com/elpasaporte/pasaporte-mac) is the Mac app it shares its core with, and [pasaporte-android](https://github.com/elpasaporte/pasaporte-android) the Android client.
 
-**Status: the app has never been built or run.** What is built and tested on a Mac with only the command line tools: the Swift package `PasaporteMobile` (the vault, the recipients, the identity list and the interfaces below, 33 tests) and the Go bridge (OpenPGP and git, with tests that also check against a real `gpg`). The app (`App/`), the AutoFill extension (`Extension/`) and `project.yml` are written but need Xcode; only `Shared/`, the Swift side of the bridge, is type-checked without it. The app also cannot build for iOS until pasaporte-mac's `PasaporteCore` compiles for iOS (see "Open work").
+**Status: the app has never been built or run.** What is built and tested on a Mac with only the command line tools: the Swift package `PasaporteMobile` (the vault, the recipients, the identity list and the interfaces below, 34 tests) and the Go bridge (OpenPGP and git, with tests that also check against a real `gpg`). The app (`App/`), the AutoFill extension (`Extension/`) and `project.yml` are written but need Xcode; only `Shared/`, the Swift side of the bridge, is type-checked without it. The app also cannot build for iOS until pasaporte-mac's `PasaporteCore` compiles for iOS (see "Open work").
 
 **You need a paid Apple Developer Program account.** The AutoFill credential provider entitlement, the app group and the shared keychain group need a team that can sign them; a free account cannot install the extension.
 
@@ -43,7 +43,7 @@ Package.swift   PasaporteMobile: Foundation, Security, LocalAuthentication; depe
 Sources/        the vault, recipients, identity list, key import, Keychain storage, store lock
 Tests/          swift-testing, with stand-ins for OpenPGP, git and the Keychain
 Bridge/         the Go module bound as Bridge.xcframework
-Shared/         Swift for both targets: the bridge's EntryCrypto and StoreSync, and the wiring
+Shared/         Swift for both targets: the bridge's EntryCrypto and StoreSync, the system's identity store, and the wiring
 App/            the SwiftUI app: settings, key import, clone and pull, AutoFill list
 Extension/      the AutoFill credential provider extension
 project.yml     the XcodeGen project for App/ and Extension/

@@ -19,11 +19,19 @@ enum IdentityStore {
                 serviceIdentifier: ASCredentialServiceIdentifier(identifier: $0.service, type: .domain),
                 user: $0.user, recordIdentifier: $0.record)
         }
-        let passkeys: [any ASCredentialIdentity] = list.passkeys.map {
-            ASPasskeyCredentialIdentity(
-                relyingPartyIdentifier: $0.rpId, userName: $0.userName, credentialID: $0.credentialID,
-                userHandle: $0.userHandle, recordIdentifier: $0.record)
-        }
-        try await store.replaceCredentialIdentities(passwords + passkeys)
+        try await store.replaceCredentialIdentities(passwords + list.passkeys.map(identity))
+    }
+
+    /// Adds one passkey the extension just made, without touching the rest.
+    static func add(_ passkey: IdentityList.Passkey) async throws {
+        let store = ASCredentialIdentityStore.shared
+        guard await store.state().isEnabled else { throw Disabled() }
+        try await store.saveCredentialIdentities([identity(passkey)])
+    }
+
+    private static func identity(_ passkey: IdentityList.Passkey) -> any ASCredentialIdentity {
+        ASPasskeyCredentialIdentity(
+            relyingPartyIdentifier: passkey.rpId, userName: passkey.userName, credentialID: passkey.credentialID,
+            userHandle: passkey.userHandle, recordIdentifier: passkey.record)
     }
 }

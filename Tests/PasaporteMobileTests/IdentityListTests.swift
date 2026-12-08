@@ -36,4 +36,17 @@ struct IdentityListTests {
         try list.save(to: file)
         #expect(try IdentityList.load(from: file) == list)
     }
+
+    @Test func aNewPasskeyIsAddedToTheFileOnce() throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: "identities-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let password = IdentityList.Password(service: "example.com", user: "alice", record: "example.com/alice")
+        try IdentityList(passwords: [password]).save(to: file)
+        let passkey = IdentityList.Passkey(
+            rpId: "example.com", userName: "alice", credentialID: Data([1]), userHandle: Data([2]),
+            record: "passkeys/example.com/alice")
+        try IdentityList.add(passkey, to: file)
+        try IdentityList.add(passkey, to: file)
+        #expect(try IdentityList.load(from: file) == IdentityList(passwords: [password], passkeys: [passkey]))
+    }
 }

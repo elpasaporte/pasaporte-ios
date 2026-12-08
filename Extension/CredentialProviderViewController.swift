@@ -138,13 +138,19 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
         }
     }
 
-    /// Makes the passkey, pushes it, and only then hands it to the site.
+    /// Makes the passkey, pushes it, and only then hands it to the site and
+    /// lists it, so that the next sign-in offers it without a refresh.
     private func register(_ request: RegistrationRequest, clientDataHash: Data) async {
         do {
             let result = try await Task.detached {
                 try Pasaporte.vault().register(
                     request, key: Pasaporte.key(reason: "save a passkey for \(request.rpId) in your password store"))
             }.value
+            // The passkey is in the store already: a list that is not updated
+            // only waits for the app's next refresh, so neither failure stops
+            // the site from getting it.
+            try? IdentityList.add(result.identity, to: Pasaporte.group().identities)
+            try? await IdentityStore.add(result.identity)
             extensionContext.completeRegistrationRequest(
                 using: ASPasskeyRegistrationCredential(
                     relyingParty: request.rpId, clientDataHash: clientDataHash, credentialID: result.credentialID,

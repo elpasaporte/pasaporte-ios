@@ -15,6 +15,8 @@ public struct Registration: Sendable, Equatable {
     public let credentialID: Data
     public let attestationObject: Data
     public let record: String
+    /// What the system's identity list and `identities.json` get for it.
+    public let identity: IdentityList.Passkey
 }
 
 /// The store on the phone: the clone's names, decrypted with the key from the
@@ -135,7 +137,8 @@ public struct MobileVault: Sendable {
             try Self.appending(registration.passkey, to: old ?? "")
         }
         return Registration(
-            credentialID: registration.passkey.id, attestationObject: registration.attestationObject, record: name)
+            credentialID: registration.passkey.id, attestationObject: registration.attestationObject, record: name,
+            identity: identity(registration.passkey, record: name))
     }
 
     /// The counting [passkey] of [name] one higher, pushed. The line is found

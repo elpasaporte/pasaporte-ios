@@ -38,6 +38,20 @@ public struct IdentityList: Codable, Sendable, Equatable {
         encoder.outputFormatting = [.sortedKeys]
         try encoder.encode(self).write(to: url, options: .atomic)
     }
+
+    /// Lists a passkey the phone just made, in place of any with its credential ID.
+    public mutating func add(_ passkey: IdentityList.Passkey) {
+        passkeys.removeAll { $0.credentialID == passkey.credentialID }
+        passkeys.append(passkey)
+    }
+
+    /// Adds [passkey] to the list in [url], so that the extension offers it
+    /// before the app refreshes the whole list.
+    public static func add(_ passkey: IdentityList.Passkey, to url: URL) throws {
+        var list = try load(from: url)
+        list.add(passkey)
+        try list.save(to: url)
+    }
 }
 
 extension IdentityList {
