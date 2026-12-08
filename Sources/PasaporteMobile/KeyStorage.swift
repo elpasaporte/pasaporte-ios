@@ -45,35 +45,91 @@ public protocol KeyStorage: Sendable {
 }
 
 /// The Keychain, with the items in an access group the app and the extension share.
+///
+/// A slot is one item, but a save never leaves a moment without a key: the
+/// new data goes first to a second item, the slot's pending one, then
+/// replaces the slot's item, and only then is the pending item removed. A
+/// read takes the slot's item, or the pending one when a save was cut off
+/// after it removed the old item. No step renames an item, because changing
+/// an item behind biometry would ask for a face.
 public struct KeychainKeyStorage: KeyStorage {
     public static let service = "io.github.elpasaporte.pasaporte"
 
-    /// The keychain access group: `<team ID>.io.github.elpasaporte.pasaporte`.
-    public let accessGroup: String
+    let items: any KeychainItems
 
+    /// [accessGroup] is `<team ID>.io.github.elpasaporte.pasaporte`.
     public init(accessGroup: String) {
-        self.accessGroup = accessGroup
+        self.init(items: SecKeychainItems(accessGroup: accessGroup))
+    }
+
+    init(items: any KeychainItems) {
+        self.items = items
     }
 
     public func save(_ data: Data, in slot: KeySlot) throws {
-        try? remove(slot)
+        try items.delete(account: slot.pendingAccount)
+        try items.add(data, account: slot.pendingAccount, slot: slot)
+        try items.delete(account: slot.rawValue)
+        try items.add(data, account: slot.rawValue, slot: slot)
+        try items.delete(account: slot.pendingAccount)
+    }
+
+    public func load(_ slot: KeySlot, reason: String) throws -> Data {
+        for account in [slot.rawValue, slot.pendingAccount] {
+            if let data = try items.copy(account: account, slot: slot, reason: reason) { return data }
+        }
+        throw KeyStorageError.missing(slot)
+    }
+
+    public func remove(_ slot: KeySlot) throws {
+        try items.delete(account: slot.rawValue)
+        try items.delete(account: slot.pendingAccount)
+    }
+
+    public func contains(_ slot: KeySlot) -> Bool {
+        items.exists(account: slot.rawValue) || items.exists(account: slot.pendingAccount)
+    }
+}
+
+extension KeySlot {
+    /// Where a save puts the new data before it replaces the slot's item.
+    var pendingAccount: String { rawValue + ".pending" }
+}
+
+/// The Keychain's items by account: what `KeychainKeyStorage` is made of.
+/// Tests replace it to cut a save off at every step.
+protocol KeychainItems: Sendable {
+    /// Adds an item with the slot's protection; one must not be there.
+    func add(_ data: Data, account: String, slot: KeySlot) throws
+    /// The item's data, or nil when there is none.
+    func copy(account: String, slot: KeySlot, reason: String) throws -> Data?
+    /// Removes the item; one that is not there is no error.
+    func delete(account: String) throws
+    /// Whether the item is there, without asking for biometry.
+    func exists(account: String) -> Bool
+}
+
+struct SecKeychainItems: KeychainItems {
+    let accessGroup: String
+
+    func add(_ data: Data, account: String, slot: KeySlot) throws {
         var error: Unmanaged<CFError>?
         let flags: SecAccessControlCreateFlags = slot.needsBiometry ? .biometryCurrentSet : []
         let protection =
             slot.needsBiometry
             ? kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly : kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         guard let access = SecAccessControlCreateWithFlags(nil, protection, flags, &error) else {
-            throw KeyStorageError.keychain(errSecParam)
+            throw error?.takeRetainedValue() ?? KeyStorageError.keychain(errSecParam)
         }
-        var query = base(slot)
+        var query = base(account)
         query[kSecValueData as String] = data
         query[kSecAttrAccessControl as String] = access
         let status = SecItemAdd(query as CFDictionary, nil)
         guard status == errSecSuccess else { throw KeyStorageError.keychain(status) }
     }
 
-    public func load(_ slot: KeySlot, reason: String) throws -> Data {
-        var query = base(slot)
+    func copy(account: String, slot: KeySlot, reason: String) throws -> Data? {
+        var query = base(account)
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         if slot.needsBiometry {
@@ -87,19 +143,19 @@ public struct KeychainKeyStorage: KeyStorage {
         case errSecSuccess:
             guard let data = result as? Data else { throw KeyStorageError.keychain(errSecDecode) }
             return data
-        case errSecItemNotFound: throw KeyStorageError.missing(slot)
+        case errSecItemNotFound: return nil
         case errSecUserCanceled, errSecAuthFailed: throw KeyStorageError.canceled
         default: throw KeyStorageError.keychain(status)
         }
     }
 
-    public func remove(_ slot: KeySlot) throws {
-        let status = SecItemDelete(base(slot) as CFDictionary)
+    func delete(account: String) throws {
+        let status = SecItemDelete(base(account) as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else { throw KeyStorageError.keychain(status) }
     }
 
-    public func contains(_ slot: KeySlot) -> Bool {
-        var query = base(slot)
+    func exists(account: String) -> Bool {
+        var query = base(account)
         let context = LAContext()
         context.interactionNotAllowed = true
         query[kSecUseAuthenticationContext as String] = context
@@ -108,11 +164,11 @@ public struct KeychainKeyStorage: KeyStorage {
         return status == errSecSuccess || status == errSecInteractionNotAllowed
     }
 
-    private func base(_ slot: KeySlot) -> [String: Any] {
+    private func base(_ account: String) -> [String: Any] {
         [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: Self.service,
-            kSecAttrAccount as String: slot.rawValue,
+            kSecAttrService as String: KeychainKeyStorage.service,
+            kSecAttrAccount as String: account,
             kSecAttrAccessGroup as String: accessGroup,
             kSecUseDataProtectionKeychain as String: true,
         ]
