@@ -13,7 +13,7 @@ let corePath = ProcessInfo.processInfo.environment["PASAPORTE_CORE_PATH"].flatMa
 let core: Package.Dependency =
     corePath.map { .package(path: $0) }
     ?? .package(
-        url: "https://github.com/elpasaporte/pasaporte-mac", revision: "e7003edc58b257e41e28f99dc7459dd7cc6fd581")
+        url: "https://github.com/elpasaporte/pasaporte-mac", revision: "045c0b41806af21ec92654e86896e8936c66c98c")
 
 // With the command line tools only, SwiftPM does not always pass the
 // swift-testing macro plugin to the test target (`plugin for module
