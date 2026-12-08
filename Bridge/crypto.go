@@ -22,7 +22,14 @@ var (
 // with passphrase and returns it unlocked, in binary. A key that has no
 // passphrase is returned as it is. The result is what the app keeps in the
 // Keychain behind biometry.
+//
+// UnlockKey zeroes passphrase before it returns. From Swift that slice is
+// gomobile's own copy of the Data, which it frees after the call; zeroing it
+// keeps the passphrase out of freed memory. The key it returns cannot be
+// zeroed here: gomobile copies it out only after this function returns.
 func UnlockKey(exported []byte, passphrase []byte) ([]byte, error) {
+	defer clear(passphrase)
+
 	key, err := crypto.NewKey(exported)
 	if err != nil {
 		return nil, fmt.Errorf("read the key: %w", err)

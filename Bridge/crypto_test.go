@@ -101,6 +101,21 @@ func TestUnlockRefusesAWrongPassphraseAndAPublicKey(t *testing.T) {
 	wantError(t, err, "public key")
 }
 
+func TestUnlockZeroesThePassphrase(t *testing.T) {
+	t.Parallel()
+
+	key := newKey(t, crypto.PGP())
+
+	for _, given := range []string{"p", "wrong"} {
+		passphrase := []byte(given)
+		_, _ = UnlockKey(exported(t, key, "p"), passphrase)
+
+		if !bytes.Equal(passphrase, make([]byte, len(given))) {
+			t.Fatalf("the passphrase %q is still in memory after the unlock", given)
+		}
+	}
+}
+
 func TestEveryRecipientCanDecrypt(t *testing.T) {
 	t.Parallel()
 
