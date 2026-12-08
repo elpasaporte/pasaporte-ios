@@ -50,8 +50,10 @@ public protocol KeyStorage: Sendable {
 /// new data goes first to a second item, the slot's pending one, then
 /// replaces the slot's item, and only then is the pending item removed. A
 /// read takes the slot's item, or the pending one when a save was cut off
-/// after it removed the old item. No step renames an item, because changing
-/// an item behind biometry would ask for a face.
+/// after it removed the old item. When the slot's item is missing, the
+/// pending one may be the only key, so the new data goes straight into the
+/// slot and the pending item is removed after it. No step renames an item,
+/// because changing an item behind biometry would ask for a face.
 public struct KeychainKeyStorage: KeyStorage {
     public static let service = "io.github.elpasaporte.pasaporte"
 
@@ -67,6 +69,11 @@ public struct KeychainKeyStorage: KeyStorage {
     }
 
     public func save(_ data: Data, in slot: KeySlot) throws {
+        guard items.exists(account: slot.rawValue) else {
+            try items.add(data, account: slot.rawValue, slot: slot)
+            try items.delete(account: slot.pendingAccount)
+            return
+        }
         try items.delete(account: slot.pendingAccount)
         try items.add(data, account: slot.pendingAccount, slot: slot)
         try items.delete(account: slot.rawValue)

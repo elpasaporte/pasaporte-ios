@@ -69,6 +69,19 @@ struct KeyStorageTests {
         }
     }
 
+    @Test func aSaveAfterACutOffSaveCutOffAtAnyStepLeavesAKey() throws {
+        // A save cut off after it removed the slot's item leaves only the
+        // pending one; the next save makes two changes, cut it off before each.
+        for step in 1...2 {
+            let items = FailingItems(["openpgp-key.pending": old], failAt: step)
+            let storage = KeychainKeyStorage(items: items)
+            #expect(throws: FailingItems.Cut.self) { try storage.save(new, in: .openPGP) }
+            let loaded = try storage.load(.openPGP, reason: "")
+            #expect(loaded == old || loaded == new, "step \(step)")
+            #expect(storage.contains(.openPGP))
+        }
+    }
+
     @Test func theNextSaveClearsWhatACutOffSaveLeft() throws {
         let items = FailingItems(["ssh-key.pending": old])
         let storage = KeychainKeyStorage(items: items)
