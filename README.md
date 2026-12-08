@@ -59,7 +59,7 @@ The package and the bridge need the command line tools, Go, [just](https://githu
 just ci
 ```
 
-`just ci` checks the formatting and the Go lints, builds with warnings as errors, runs the Swift and Go tests, and type-checks `Shared/` against the bridge's generated Objective-C header. `PasaporteCore` comes from `../pasaporte-mac` when that checkout exists, else from GitHub; `PASAPORTE_CORE_PATH` chooses another folder.
+`just ci` checks the formatting and the Go lints, builds with warnings as errors, runs the Swift and Go tests, and type-checks `Shared/` against the bridge's generated Objective-C header. `PasaporteCore` comes from `../pasaporte-mac` when that checkout exists, else from GitHub at the commit that `Package.swift` and `project.yml` pin and `Package.resolved` records; `PASAPORTE_CORE_PATH` chooses another folder. SwiftPM deletes `Package.resolved` when it builds with a local core, so the justfile puts the file back after it. To move to a newer core, change the revision in both files and run `swift package resolve` without `PASAPORTE_CORE_PATH`.
 
 The app needs Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen). Set your Apple team ID first; the keychain access group is built from it:
 

@@ -1,0 +1,14 @@
+{
+  "originHash" : "39b9ef47544cd536e32da211344c9c3212ad42ee75511677d014cb608711254e",
+  "pins" : [
+    {
+      "identity" : "pasaporte-mac",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/elpasaporte/pasaporte-mac",
+      "state" : {
+        "revision" : "67b99799db1b87d788a11e756478dbc923d03efd"
+      }
+    }
+  ],
+  "version" : 3
+}

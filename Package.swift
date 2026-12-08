@@ -4,13 +4,16 @@ import Foundation
 import PackageDescription
 
 // PasaporteCore (the store's names, the matcher and gopass's passkey format)
-// comes from pasaporte-mac. Xcode and CI take it by URL; PASAPORTE_CORE_PATH
-// points at a local checkout instead, which the justfile sets when
-// ../pasaporte-mac exists.
+// comes from pasaporte-mac. Xcode and CI take it by URL at one commit, the
+// same one project.yml names, so that a push to pasaporte-mac cannot change
+// what builds here; move both together. PASAPORTE_CORE_PATH points at a
+// local checkout instead, which the justfile sets when ../pasaporte-mac
+// exists.
 let corePath = ProcessInfo.processInfo.environment["PASAPORTE_CORE_PATH"].flatMap { $0.isEmpty ? nil : $0 }
 let core: Package.Dependency =
     corePath.map { .package(path: $0) }
-    ?? .package(url: "https://github.com/elpasaporte/pasaporte-mac", branch: "main")
+    ?? .package(
+        url: "https://github.com/elpasaporte/pasaporte-mac", revision: "67b99799db1b87d788a11e756478dbc923d03efd")
 
 // With the command line tools only, SwiftPM does not always pass the
 // swift-testing macro plugin to the test target (`plugin for module

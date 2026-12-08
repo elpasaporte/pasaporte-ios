@@ -28,12 +28,24 @@ fmt:
 
 # Build the package with warnings as errors.
 build:
-    swift build -Xswiftc -warnings-as-errors
+    just _swift build -Xswiftc -warnings-as-errors
 
 # Run the package's tests and the bridge's (the bridge's gpg interop test skips without gpg).
 test:
-    swift test
+    just _swift test
     cd Bridge && go test -race ./...
+
+# Runs swift. A local PasaporteCore has no pin, so SwiftPM deletes the
+# committed Package.resolved; it is put back when swift is done.
+_swift *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ -n "$PASAPORTE_CORE_PATH" ]; then
+        pinned="$(mktemp)"
+        cp Package.resolved "$pinned"
+        trap 'mv "$pinned" Package.resolved' EXIT
+    fi
+    swift {{ args }}
 
 # Type-check Shared/ against the bridge's generated Objective-C header and the built package, without Xcode.
 typecheck: build

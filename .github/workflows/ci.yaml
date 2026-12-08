@@ -21,8 +21,8 @@ jobs:
           cache-dependency-path: Bridge/go.sum
       - name: Tools
         run: brew install swift-format golangci-lint
-      # PasaporteCore comes from github.com/elpasaporte/pasaporte-mac: there
-      # is no sibling checkout here.
+      # PasaporteCore comes from github.com/elpasaporte/pasaporte-mac at the
+      # commit Package.swift pins: there is no sibling checkout here.
       - name: Lint, build and test the package and the bridge, type-check Shared/
         run: just ci
 

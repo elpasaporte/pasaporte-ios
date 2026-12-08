@@ -23,10 +23,11 @@ settings:
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
 packages:
-  # The shared core, from pasaporte-mac's repository.
+  # The shared core, from pasaporte-mac's repository, at the commit
+  # Package.swift names: move both together.
   PasaporteCore:
     url: https://github.com/elpasaporte/pasaporte-mac
-    branch: main
+    revision: 67b99799db1b87d788a11e756478dbc923d03efd
   # This repository's own package: the vault, the recipients, the identity list.
   PasaporteMobile:
     path: .
