@@ -4,7 +4,7 @@
 
 pasaporte-ios gives Safari and every iPhone app the passwords and passkeys of a [gopass](https://github.com/gopasspw/gopass) password store, through an AutoFill credential provider extension. It is one of the [elpasaporte](https://github.com/elpasaporte) tools, which bring one gopass store to every device: [pasaporte-mac](https://github.com/elpasaporte/pasaporte-mac) is the Mac app it shares its core with, and [pasaporte-android](https://github.com/elpasaporte/pasaporte-android) the Android client.
 
-**Status: the app has never been built or run.** What is built and tested on a Mac with only the command line tools: the Swift package `PasaporteMobile` (the vault, the recipients, the identity list and the interfaces below, 34 tests) and the Go bridge (OpenPGP and git, with tests that also check against a real `gpg`). The app (`App/`), the AutoFill extension (`Extension/`) and `project.yml` are written but need Xcode; only `Shared/`, the Swift side of the bridge, is type-checked without it. The app also cannot build for iOS until pasaporte-mac's `PasaporteCore` compiles for iOS (see "Open work").
+**Status: the app has never been built or run.** What is built and tested on a Mac with only the command line tools: the Swift package `PasaporteMobile` (the vault, the recipients, the identity list and the interfaces below, 40 tests) and the Go bridge (OpenPGP and git, with tests that also check against a real `gpg`). The app (`App/`), the AutoFill extension (`Extension/`) and `project.yml` are written but need Xcode; only `Shared/`, the Swift side of the bridge, is type-checked without it. The app also cannot build for iOS until pasaporte-mac's `PasaporteCore` compiles for iOS (see "Open work").
 
 **You need a paid Apple Developer Program account.** The AutoFill credential provider entitlement, the app group and the shared keychain group need a team that can sign them; a free account cannot install the extension.
 
@@ -24,6 +24,8 @@ Because the key comes out of the Keychain only after biometry, every passkey cer
 The phone writes only passkeys: a new passkey, or the counter of a counting passkey (`signCount > 0`). A write pulls, decrypts the entry, appends or replaces one `passkey:` line, encrypts for every recipient of the folder's `.gpg-id`, commits as `Save secret: <name>` and pushes. A write counts only once it is on the remote: when the push fails, the commit is undone and the file put back, so the site never gets a passkey the store does not hold, and the clone never diverges. A push the remote refused because it moved on is made once more on the newest text.
 
 The phone has no GPG keyring, so recipients' public keys come from the store's `.public-keys/<id>`, which gopass exports. When one is missing, nothing is written: the phone never encrypts for fewer people than `.gpg-id` names.
+
+Because those keys come from the store the phone pulls, whoever can push to the store could add a key of their own. The phone trusts on first use: the clone records the fingerprint of every recipient's key in the app group (`trusted-recipients.json`), and a write refuses any key that is not among them and names its fingerprint. The app lists such keys under "New recipients"; "Accept" asks for Face ID or Touch ID and then trusts them. A removed recipient needs no approval. A clone made before the phone kept fingerprints has none recorded, so the app lists every recipient once.
 
 Passkeys stay byte-compatible with gopass 1.17.6: the format, the AAGUID, the flags and the counter rules are `PasaporteCore`'s, tested there against vectors that gopass's own code made.
 
@@ -72,7 +74,7 @@ just app
 
 1. Enter the store's SSH URL, the commit author, and the server's `known_hosts` lines (for GitHub, the keys it publishes in its documentation), then save.
 2. Import the SSH key (an unencrypted OpenSSH key with write access to the store) and the OpenPGP secret key with its passphrase.
-3. Clone, then refresh the AutoFill list.
+3. Clone, then refresh the AutoFill list. The clone trusts the store's recipients as they are; check their fingerprints with their owners.
 4. Turn Pasaporte on in Settings > General > AutoFill & Passwords.
 
 ## Open work

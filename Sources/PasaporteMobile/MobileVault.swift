@@ -28,15 +28,20 @@ public struct MobileVault: Sendable {
     public let crypto: any EntryCrypto
     public let sync: any StoreSync
     public let lock: StoreLock
+    /// The recipients a write may encrypt for.
+    public let trust: RecipientTrust
 
     /// How often a write is made again after the remote moved on under it.
     static let attempts = 2
 
-    public init(store: PasswordStore, crypto: any EntryCrypto, sync: any StoreSync, lock: StoreLock) {
+    public init(
+        store: PasswordStore, crypto: any EntryCrypto, sync: any StoreSync, lock: StoreLock, trust: RecipientTrust
+    ) {
         self.store = store
         self.crypto = crypto
         self.sync = sync
         self.lock = lock
+        self.trust = trust
     }
 
     /// Every identity for the system's list. Passwords come from names alone;
@@ -220,6 +225,7 @@ public struct MobileVault: Sendable {
         } catch {
             throw .recipients(error)
         }
+        try checkTrust(recipients)
         let ciphertext: Data
         do {
             ciphertext = try crypto.encrypt(Data(updated.utf8), for: recipients)
@@ -237,6 +243,18 @@ public struct MobileVault: Sendable {
             restore(file, previous)
             throw (error as? SyncError).map(MobileVault.Failure.sync) ?? .sync(.failed("\(error)"))
         }
+    }
+
+    /// Throws, naming them, when any of [recipients] was not trusted on
+    /// clone nor accepted since.
+    private func checkTrust(_ recipients: [Data]) throws(MobileVault.Failure) {
+        let new: [String]
+        do {
+            new = try trust.untrusted(recipients.map { try crypto.fingerprint(of: $0) })
+        } catch {
+            throw .crypto("read the recipients' fingerprints: \(error)")
+        }
+        guard new.isEmpty else { throw .newRecipients(new) }
     }
 
     private func restore(_ file: URL, _ previous: Data?) {
@@ -278,6 +296,9 @@ extension MobileVault {
         case passkey(String)
         case crypto(String)
         case recipients(Recipients.Failure)
+        /// Fingerprints of recipients that the store names but the phone has
+        /// not trusted: nothing is written for them until the app accepts them.
+        case newRecipients([String])
         case sync(SyncError)
 
         public var description: String {
@@ -287,6 +308,9 @@ extension MobileVault {
             case .notFound(let name): "\(name) is not in the password store"
             case .passkey(let message), .crypto(let message): message
             case .recipients(let failure): failure.description
+            case .newRecipients(let fingerprints):
+                "the store now encrypts for keys this phone has not accepted: \(fingerprints.joined(separator: ", ")); "
+                    + "open Pasaporte to check and accept them"
             case .sync(let failure): failure.description
             }
         }

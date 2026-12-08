@@ -15,7 +15,9 @@ struct SettingsTests {
 
     @Test func theAppGroupKeepsEverythingInItsContainer() {
         let group = AppGroup(container: URL(filePath: "/container"))
-        for url in [group.store, group.identities, group.knownHosts, group.settings, group.lock] {
+        for url in [
+            group.store, group.identities, group.knownHosts, group.settings, group.lock, group.trustedRecipients,
+        ] {
             #expect(url.path.hasPrefix("/container/"))
         }
     }

@@ -1,4 +1,5 @@
 import Foundation
+import LocalAuthentication
 import PasaporteCore
 import PasaporteMobile
 
@@ -47,7 +48,21 @@ enum Pasaporte {
         let group = try group()
         return MobileVault(
             store: PasswordStore(root: group.store), crypto: GoCrypto(), sync: LazySync { try sync() },
-            lock: StoreLock(url: group.lock))
+            lock: StoreLock(url: group.lock), trust: RecipientTrust(url: group.trustedRecipients))
+    }
+
+    /// The fingerprints of the store's recipients that the phone has not trusted yet.
+    static func newRecipients() throws -> [String] {
+        let group = try group()
+        return try RecipientTrust(url: group.trustedRecipients)
+            .untrusted(RecipientTrust.fingerprints(in: group.store, crypto: GoCrypto()))
+    }
+
+    /// Trusts [fingerprints] once Face ID or Touch ID answers; throws when it does not.
+    static func acceptRecipients(_ fingerprints: [String]) async throws {
+        let reason = "encrypt your passkeys for \(fingerprints.count) new key(s) of the store"
+        _ = try await LAContext().evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: reason)
+        try RecipientTrust(url: try group().trustedRecipients).accept(fingerprints)
     }
 
     /// The unlocked OpenPGP key; shows Face ID or Touch ID with [reason].

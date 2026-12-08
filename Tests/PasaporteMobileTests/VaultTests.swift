@@ -225,7 +225,7 @@ struct LazySyncTests {
             sync: LazySync {
                 builds.withLock { $0 += 1 }
                 throw NotSetUp()
-            }, lock: store.vault.lock)
+            }, lock: store.vault.lock, trust: store.vault.trust)
         #expect(try vault.password(for: "web/example.com/alice", key: TempStore.alice) == "hunter2")
         #expect(builds.withLock { $0 } == 0)
         #expect(throws: MobileVault.Failure.sync(.failed("set up the store first"))) {

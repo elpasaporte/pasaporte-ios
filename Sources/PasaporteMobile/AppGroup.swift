@@ -26,6 +26,8 @@ public struct AppGroup: Sendable {
     /// The known_hosts lines of the remote's SSH server.
     public var knownHosts: URL { container.appending(path: "known_hosts") }
     public var settings: URL { container.appending(path: "settings.json") }
+    /// The fingerprints of the recipients the phone may encrypt for (`RecipientTrust`).
+    public var trustedRecipients: URL { container.appending(path: "trusted-recipients.json") }
     /// Held while the clone is read for a write or changed (`StoreLock`).
     public var lock: URL { container.appending(path: "store.lock") }
 }

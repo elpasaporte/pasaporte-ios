@@ -54,6 +54,22 @@ struct SetupView: View {
                     Button("Reset the clone to the remote", role: .destructive) { Task { await model.reset() } }
                 }
             }
+            if !model.newRecipients.isEmpty {
+                Section {
+                    ForEach(model.newRecipients, id: \.self) { fingerprint in
+                        Text(fingerprint)
+                            .font(.caption.monospaced())
+                            .textSelection(.enabled)
+                    }
+                    Button("Accept") { Task { await model.acceptRecipients() } }
+                } header: {
+                    Text("New recipients")
+                } footer: {
+                    Text(
+                        "The store names keys this phone did not have when it cloned. Pasaporte writes no passkey "
+                            + "until you accept them: check each fingerprint with its owner first.")
+                }
+            }
             Section("AutoFill") {
                 Button("Refresh the AutoFill list") { Task { await model.refresh() } }
                 Text("Then turn Pasaporte on in Settings > General > AutoFill & Passwords.")
@@ -69,6 +85,7 @@ struct SetupView: View {
             }
         }
         .disabled(model.busy)
+        .task { await model.checkRecipients() }
         .fileImporter(
             isPresented: Binding(get: { importing != nil }, set: { if !$0 { importing = nil } }),
             allowedContentTypes: [.data, .plainText]
@@ -112,6 +129,8 @@ final class SetupModel: ObservableObject {
     @Published private(set) var hasSSHKey = false
     @Published private(set) var isCloned = false
     @Published private(set) var diverged = false
+    /// Fingerprints of recipients the store names and the phone has not trusted.
+    @Published private(set) var newRecipients: [String] = []
 
     init() {
         do {
@@ -179,8 +198,34 @@ final class SetupModel: ObservableObject {
                 return "Pulled."
             }
             try sync.clone(into: group.store)
+            // Trust on first use: the recipients of the new clone.
+            try RecipientTrust(url: group.trustedRecipients)
+                .record(RecipientTrust.fingerprints(in: group.store, crypto: GoCrypto()))
             return "Cloned."
         }
+        await checkRecipients()
+    }
+
+    /// Lists the store's recipients the phone has not trusted.
+    func checkRecipients() async {
+        guard isCloned else { return }
+        do {
+            newRecipients = try await Task.detached { try Pasaporte.newRecipients() }.value
+        } catch {
+            message = "Could not read the store's recipients: \(error)"
+        }
+    }
+
+    /// Trusts the listed recipients after Face ID or Touch ID.
+    func acceptRecipients() async {
+        let fingerprints = newRecipients
+        do {
+            try await Pasaporte.acceptRecipients(fingerprints)
+            message = "Accepted \(fingerprints.joined(separator: ", "))."
+        } catch {
+            message = "Not accepted: \(error.localizedDescription)"
+        }
+        await checkRecipients()
     }
 
     func reset() async {
@@ -190,6 +235,7 @@ final class SetupModel: ObservableObject {
             try StoreLock(url: group.lock).withLock { try sync.resetToRemote(group.store) }
             return "The clone is the remote's again."
         }
+        await checkRecipients()
     }
 
     /// Decrypts the passkey entries (Face ID or Touch ID first), keeps the

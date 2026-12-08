@@ -118,7 +118,8 @@ struct TempStore {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         vault = MobileVault(
             store: PasswordStore(root: root), crypto: FakeCrypto(), sync: sync,
-            lock: StoreLock(url: folder.appending(path: "store.lock")))
+            lock: StoreLock(url: folder.appending(path: "store.lock")),
+            trust: RecipientTrust(url: folder.appending(path: "trusted-recipients.json")))
     }
 
     func remove() {
@@ -135,13 +136,15 @@ struct TempStore {
         try data.write(to: url)
     }
 
-    /// A `.gpg-id` in [folder] naming [ids], and their exported public keys.
+    /// A `.gpg-id` in [folder] naming [ids], and their exported public keys,
+    /// trusted as a clone would trust them.
     func recipients(_ ids: [String], in folder: String = "", exported: [String]? = nil) throws {
         let prefix = folder.isEmpty ? "" : folder + "/"
         try write(prefix + ".gpg-id", Data((ids.joined(separator: "\n") + "\n").utf8))
         for id in exported ?? ids {
             try write(".public-keys/" + id, Data("pub:\(id)".utf8))
         }
+        try vault.trust.accept(RecipientTrust.fingerprints(in: root, crypto: FakeCrypto()).sorted())
     }
 
     func text(_ name: String, key: SecretKey = alice) throws -> String? {

@@ -53,13 +53,32 @@ public enum Recipients {
         return ids
     }
 
+    /// Every `.gpg-id` in the store, outside `.git`.
+    public static func idFiles(in root: URL) -> [URL] {
+        guard let walk = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil) else { return [] }
+        var found: [URL] = []
+        for case let url as URL in walk {
+            if url.lastPathComponent == ".git" {
+                walk.skipDescendants()
+            } else if url.lastPathComponent == idFile {
+                found.append(url)
+            }
+        }
+        return found
+    }
+
     /// The public key of every recipient of [name]; throws, naming them, when any is missing.
     public static func publicKeys(for name: String, in root: URL) throws(Failure) -> [Data] {
+        try publicKeys(for: try ids(for: name, in: root), in: root)
+    }
+
+    /// The public key of each of [ids]; throws, naming them, when any is missing.
+    public static func publicKeys(for ids: [String], in root: URL) throws(Failure) -> [Data] {
         let folder = root.appending(path: keyFolder, directoryHint: .isDirectory)
         let exported = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
         var keys: [Data] = []
         var missing: [String] = []
-        for id in try ids(for: name, in: root) {
+        for id in ids {
             // gopass names the file as .gpg-id names the recipient; a
             // fingerprint may differ in case or carry a 0x prefix.
             let wanted = normalized(id)
