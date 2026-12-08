@@ -27,7 +27,7 @@ packages:
   # Package.swift names: move both together.
   PasaporteCore:
     url: https://github.com/elpasaporte/pasaporte-mac
-    revision: 67b99799db1b87d788a11e756478dbc923d03efd
+    revision: e7003edc58b257e41e28f99dc7459dd7cc6fd581
   # This repository's own package: the vault, the recipients, the identity list.
   PasaporteMobile:
     path: .
