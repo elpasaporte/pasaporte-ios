@@ -4,6 +4,7 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/pem"
+	"net"
 	"os"
 	"path/filepath"
 	"strings"
@@ -222,6 +223,98 @@ func TestSSHWithAKeyAndAKnownHost(t *testing.T) {
 
 	if auth.Name() != "ssh-public-keys" {
 		t.Fatalf("auth %s", auth.Name())
+	}
+}
+
+func TestSSHRefusesAServerWhoseKeyKnownHostsDoesNotList(t *testing.T) {
+	t.Parallel()
+
+	address, _ := sshServer(t)
+	client, _ := sshKey(t)
+	_, impostor := sshKey(t)
+	url := "ssh://git@" + address + "/store.git"
+
+	err := Clone(filepath.Join(t.TempDir(), "store"), NewRemote(url, client, knownHosts(t, address, impostor)))
+	wantError(t, err, "key mismatch")
+}
+
+func TestSSHTalksToAServerKnownHostsLists(t *testing.T) {
+	t.Parallel()
+
+	address, hostKey := sshServer(t)
+	client, _ := sshKey(t)
+	url := "ssh://git@" + address + "/store.git"
+
+	// The server has no git: the clone fails after the handshake, and not
+	// because of the host key.
+	err := Clone(filepath.Join(t.TempDir(), "store"), NewRemote(url, client, knownHosts(t, address, hostKey)))
+	if err == nil || strings.Contains(err.Error(), "knownhosts") {
+		t.Fatalf("clone from a known server: %v", err)
+	}
+}
+
+// knownHosts writes a known_hosts file that lists public for address.
+func knownHosts(t *testing.T, address, public string) string {
+	t.Helper()
+
+	host, port, err := net.SplitHostPort(address)
+	must(t, err)
+
+	path := filepath.Join(t.TempDir(), "known_hosts")
+	must(t, os.WriteFile(path, []byte("["+host+"]:"+port+" "+public), 0o600))
+
+	return path
+}
+
+// sshServer starts an SSH server on the loopback address that takes
+// any client key and runs nothing, and returns its address and its host key
+// as a known_hosts line holds it. It stops with the test.
+func sshServer(t *testing.T) (string, string) {
+	t.Helper()
+
+	private, public := sshKey(t)
+	signer, err := ssh.ParsePrivateKey(private)
+	must(t, err)
+
+	config := &ssh.ServerConfig{
+		PublicKeyCallback: func(ssh.ConnMetadata, ssh.PublicKey) (*ssh.Permissions, error) {
+			return &ssh.Permissions{}, nil
+		},
+	}
+	config.AddHostKey(signer)
+
+	listener, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	must(t, err)
+	t.Cleanup(func() { _ = listener.Close() })
+
+	go func() {
+		for {
+			conn, err := listener.Accept()
+			if err != nil {
+				return
+			}
+
+			go serveSSH(conn, config)
+		}
+	}()
+
+	return listener.Addr().String(), public
+}
+
+// serveSSH completes the handshake and refuses every channel.
+func serveSSH(conn net.Conn, config *ssh.ServerConfig) {
+	defer func() { _ = conn.Close() }()
+
+	server, channels, requests, err := ssh.NewServerConn(conn, config)
+	if err != nil {
+		return
+	}
+	defer func() { _ = server.Close() }()
+
+	go ssh.DiscardRequests(requests)
+
+	for channel := range channels {
+		_ = channel.Reject(ssh.Prohibited, "no git here")
 	}
 }
 
