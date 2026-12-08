@@ -128,6 +128,13 @@ func Clone(dir string, remote *Remote) error {
 
 // Pull fetches and fast-forwards the current branch. Being up to date is not
 // an error; a clone that cannot fast-forward fails with Diverged.
+//
+// Only this app writes the clone's files, and a write that did not reach the
+// remote is undone, so a change to a tracked file is what a write left behind
+// when its process died. Pull drops such changes first: go-git refuses to
+// fast-forward over them with ErrUnstagedChanges, which would leave the clone
+// stuck. Should one still come back, it fails with Diverged, so that the app
+// offers to reset the clone.
 func Pull(dir string, remote *Remote) error {
 	auth, err := remote.auth()
 	if err != nil {
@@ -139,12 +146,17 @@ func Pull(dir string, remote *Remote) error {
 		return err
 	}
 
+	err = discardChanges(worktree)
+	if err != nil {
+		return err
+	}
+
 	err = worktree.Pull(&git.PullOptions{RemoteName: remoteName, Auth: auth})
 
 	switch {
 	case err == nil, errors.Is(err, git.NoErrAlreadyUpToDate):
 		return nil
-	case errors.Is(err, git.ErrNonFastForwardUpdate):
+	case errors.Is(err, git.ErrNonFastForwardUpdate), errors.Is(err, git.ErrUnstagedChanges):
 		return fmt.Errorf("%w: %w", errDiverged, err)
 	default:
 		return fmt.Errorf("pull: %w", err)
@@ -247,6 +259,34 @@ func commit(worktree *git.Worktree, path, message, name, email string) error {
 	_, err = worktree.Commit(message, &git.CommitOptions{Author: signature, Committer: signature})
 	if err != nil {
 		return fmt.Errorf("%w: %w", errCommitFailed, err)
+	}
+
+	return nil
+}
+
+// discardChanges puts every changed tracked file, in the index and on disk,
+// back to HEAD. Files git does not track stay.
+func discardChanges(worktree *git.Worktree) error {
+	status, err := worktree.Status()
+	if err != nil {
+		return fmt.Errorf("read the clone's status: %w", err)
+	}
+
+	var changed []string
+
+	for path, file := range status {
+		if file.Worktree != git.Untracked && (file.Worktree != git.Unmodified || file.Staging != git.Unmodified) {
+			changed = append(changed, path)
+		}
+	}
+
+	if len(changed) == 0 {
+		return nil
+	}
+
+	err = worktree.Restore(&git.RestoreOptions{Staged: true, Worktree: true, Files: changed})
+	if err != nil {
+		return fmt.Errorf("put back the changed files: %w", err)
 	}
 
 	return nil

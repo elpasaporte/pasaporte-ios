@@ -133,6 +133,30 @@ func TestPullWhenUpToDateIsNotAnError(t *testing.T) {
 	must(t, Pull(clone(t, remote), remote))
 }
 
+func TestPullOverAWriteThatDiedMidwayFastForwards(t *testing.T) {
+	t.Parallel()
+
+	remote := newRemote(t)
+	phone, desktop := clone(t, remote), clone(t, remote)
+	write(t, desktop, entry, "from the desktop")
+	must(t, Publish(desktop, remote, entry, "Edit", "test", ""))
+
+	// The extension was killed after it wrote the file and before it
+	// committed: a tracked file is changed, and an untracked one is new.
+	write(t, phone, entry, "half a write")
+	write(t, phone, passkey, "passkey line")
+
+	must(t, Pull(phone, remote))
+
+	if read(t, phone, entry) != "from the desktop" {
+		t.Fatal("the pull did not fast-forward over the changed file")
+	}
+
+	if read(t, phone, passkey) != "passkey line" {
+		t.Fatal("the pull dropped a file git does not track")
+	}
+}
+
 func TestResetToRemoteDropsLocalChanges(t *testing.T) {
 	t.Parallel()
 
