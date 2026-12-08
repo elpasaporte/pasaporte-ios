@@ -23,11 +23,15 @@ var (
 // passphrase is returned as it is. The result is what the app keeps in the
 // Keychain behind biometry.
 //
-// UnlockKey zeroes passphrase before it returns. From Swift that slice is
-// gomobile's own copy of the Data, which it frees after the call; zeroing it
-// keeps the passphrase out of freed memory. The key it returns cannot be
-// zeroed here: gomobile copies it out only after this function returns.
+// UnlockKey zeroes exported and passphrase before it returns: for a key that
+// has no passphrase, exported is the plain secret key. From Swift each slice
+// is gomobile's own copy of the Data (a Swift Data never bridges to an
+// NSMutableData, the one kind gomobile does not copy), which it frees after
+// the call; zeroing it keeps the secret out of freed memory. The key it
+// returns cannot be zeroed here: gomobile copies it out only after this
+// function returns.
 func UnlockKey(exported []byte, passphrase []byte) ([]byte, error) {
+	defer clear(exported)
 	defer clear(passphrase)
 
 	key, err := crypto.NewKey(exported)
@@ -72,8 +76,10 @@ func Fingerprint(key []byte) (string, error) {
 }
 
 // Decrypt decrypts one entry, binary as gopass writes it or armored, with an
-// unlocked secret key from UnlockKey.
+// unlocked secret key from UnlockKey. It zeroes key before it returns, for
+// the reason UnlockKey zeroes its arguments.
 func Decrypt(key []byte, message []byte) ([]byte, error) {
+	defer clear(key)
 	parsed, err := crypto.NewKey(key)
 	if err != nil {
 		return nil, fmt.Errorf("read the key: %w", err)

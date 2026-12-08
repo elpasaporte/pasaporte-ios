@@ -116,6 +116,37 @@ func TestUnlockZeroesThePassphrase(t *testing.T) {
 	}
 }
 
+func TestUnlockZeroesAKeyWithoutPassphrase(t *testing.T) {
+	t.Parallel()
+
+	key := newKey(t, crypto.PGP())
+	plain, err := key.Serialize()
+	must(t, err)
+
+	_, err = UnlockKey(plain, nil)
+	must(t, err)
+
+	if !bytes.Equal(plain, make([]byte, len(plain))) {
+		t.Fatal("the exported key is still in memory after the unlock")
+	}
+}
+
+func TestDecryptZeroesTheKey(t *testing.T) {
+	t.Parallel()
+
+	key := newKey(t, crypto.PGP())
+	message := encryptFor(t, "hunter2", publicKey(t, key))
+
+	for _, given := range [][]byte{message, []byte("not a message")} {
+		secret := unlocked(t, key)
+		_, _ = Decrypt(secret, given)
+
+		if !bytes.Equal(secret, make([]byte, len(secret))) {
+			t.Fatal("the secret key is still in memory after the decryption")
+		}
+	}
+}
+
 func TestEveryRecipientCanDecrypt(t *testing.T) {
 	t.Parallel()
 
