@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-pasaporte-ios: an iPhone AutoFill credential provider for a gopass store. The README explains the design (a git clone in the app group, OpenPGP on the phone, the key in the Keychain behind biometry). Run `just ci` before you say a change is done.
+pasaporte-ios: an iPhone AutoFill credential provider for a gopass store. `docs/design.md` explains the design (a git clone in the app group, OpenPGP on the phone, the key in the Keychain behind biometry). Run `just ci` before you say a change is done.
 
 ## Rules that matter
 

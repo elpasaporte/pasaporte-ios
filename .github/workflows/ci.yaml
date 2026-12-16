@@ -30,7 +30,7 @@ jobs:
     runs-on: macos-26
     # PasaporteCore does not compile for iOS yet: its gopass runner uses
     # Foundation's Process, which iOS lacks. Drop this line once pasaporte-mac
-    # keeps that code to macOS (see the README).
+    # keeps that code to macOS (see docs/design.md, "Open work").
     continue-on-error: true
     steps:
       - uses: actions/checkout@v7
