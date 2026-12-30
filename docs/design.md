@@ -55,5 +55,4 @@ project.yml     the XcodeGen project for App/ and Extension/
 
 ## Open work
 
-- `PasaporteCore` does not compile for iOS: `Gopass.swift` uses Foundation's `Process`, and `Package.swift` names only macOS. pasaporte-mac needs `.iOS(.v18)` in its platforms and its gopass runner, agent and `Vault` kept to macOS (`#if os(macOS)`) or moved to a target of their own. Until then the `app` job in CI is allowed to fail.
 - Nothing here has run on a device: the bridge's size and memory inside the extension's limit, Face ID in the extension, and the AutoFill flows are untested.
